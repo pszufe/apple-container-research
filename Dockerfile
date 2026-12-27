@@ -41,7 +41,17 @@ RUN apt update \
         ripgrep \
         iproute2 \
         unzip \
+        blender \
+        inkscape \
+        imagemagick \
+        libgl1 \
+        libegl1 \
+        libgl1-mesa-dri \
+        mesa-utils \
+        xvfb \
+        fonts-dejavu \
     && locale-gen en_US.UTF-8 \
+    && rm -f /etc/ssh/ssh_host_* \
     && npm install -g @anthropic-ai/claude-code \
     && npm install -g @openai/codex \
     && npm install -g playwright@1.65.1 \
@@ -74,7 +84,6 @@ ENV LANG=en_US.UTF-8
 ENV LC_ALL=en_US.UTF-8
 
 ENV JULIAUP_DEPOT_PATH=/home/ubuntu/.juliaup
-ENV PATH="/home/ubuntu/.juliaup/bin:${PATH}"
 
 RUN printf '%s\n' \
     "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" \
@@ -88,7 +97,8 @@ RUN curl -fsSL https://install.julialang.org | sh -s -- \
         --yes \
         --add-to-path=no \
         --default-channel="release" \
-    && julia --version
+    && /home/ubuntu/.juliaup/bin/julia --version
+
 
 RUN sed -i '1i case ":$PATH:" in *":$HOME/.juliaup/bin:"*) ;; *) export PATH="$HOME/.juliaup/bin:$PATH" ;; esac' /home/ubuntu/.bashrc
 
@@ -107,22 +117,9 @@ RUN install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
 RUN mkdir -p /run/sshd /etc/ssh/sshd_config.d \
     && echo "PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH" \
         > /etc/ssh/sshd_config.d/90-container-env.conf \
-    && /usr/sbin/sshd -t
 
 EXPOSE 22 80
 
-RUN apt update && DEBIAN_FRONTEND=noninteractive apt install -y \
-    blender \
-    inkscape \
-    imagemagick \
-    libgl1 \
-    libegl1 \
-    libgl1-mesa-dri \
-    mesa-utils \
-    xvfb \
-    fonts-dejavu \
-    fonts-liberation \
-    && rm -rf /var/lib/apt/lists/*
 
 RUN /usr/bin/python3 -m venv /opt/architecture3d \
     && /opt/architecture3d/bin/pip install --no-cache-dir \

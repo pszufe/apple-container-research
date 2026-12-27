@@ -1,4 +1,4 @@
-# Ubuntu Research Workstation for Apple Silicon
+# Ubuntu Personal Research Workstation for Apple Silicon
 
 **Run Julia simulations, process OpenStreetMap data, and compile LaTeX papers in one Ubuntu container.** Keep your projects on macOS and work on them through Bash or VS Code Remote SSH.
 
