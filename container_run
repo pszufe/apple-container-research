@@ -107,17 +107,6 @@ container exec --user root ubuntu /bin/bash -lc '
 container exec --user root ubuntu /bin/bash -ec '
     mkdir -p /run/sshd
     ssh-keygen -A
-
-    cat > /etc/ssh/sshd_config.d/00-container.conf <<EOF
-PermitRootLogin no
-PubkeyAuthentication yes
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-AuthenticationMethods publickey
-AllowUsers ubuntu
-PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH
-EOF
-
     /usr/sbin/sshd -t
     /usr/sbin/sshd
 '

@@ -142,4 +142,7 @@ RUN /usr/bin/python3 -m venv /opt/architecture3d \
 RUN blender --background --python-expr \
     "import bpy; print(bpy.app.version_string)"
 
+USER ubuntu
+
+WORKDIR /work
 
