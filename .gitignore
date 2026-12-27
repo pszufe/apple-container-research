@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Credentials
+.env
+.env.*
+!.env.example
+key_*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+authorized_keys
+known_hosts
+.ssh/
+
+# Authentication and application state
+.codex/
+codex-state/
+.claude/
+vscode-server/
+julia-depot/
+
+# Local data
+work/
+www/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+*~
