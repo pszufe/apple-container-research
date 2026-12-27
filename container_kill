@@ -1,0 +1,8 @@
+
+# WARNING: Emergency shutdown of the Apple container runtime.
+# May terminate all running containers and cause data loss.
+
+pkill -9 -f 'container-runtime-linux'
+pkill -9 -f 'container-apiserver'
+container system start
+container list --all

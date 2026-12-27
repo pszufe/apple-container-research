@@ -1,0 +1,24 @@
+#!/bin/bash
+set -e
+
+# Remove the previous container
+if container list --quiet | grep -qx ubuntu; then
+    container stop ubuntu
+fi
+
+if container list --all --quiet | grep -qx ubuntu; then
+    container delete ubuntu
+fi
+
+container build --tag ubuntu --file Dockerfile .
+
+# Remove dangling images
+container image prune
+
+#    container builder stop
+#    container builder delete
+
+# Report disk usage
+container system df
+
+

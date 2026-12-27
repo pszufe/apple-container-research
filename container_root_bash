@@ -1,0 +1,1 @@
+container exec -it -u root -w /root ubuntu /bin/bash -l

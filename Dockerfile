@@ -1,0 +1,137 @@
+FROM ubuntu:26.04
+
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
+
+RUN apt update \
+    && DEBIAN_FRONTEND=noninteractive apt install -y \
+        bubblewrap \
+        build-essential \
+        ca-certificates \
+        apache2 \
+        curl \
+        git \
+        jq \
+        less \
+        locales \
+        mc \
+        nano \
+        nodejs \
+        npm \
+        osmium-tool \
+        python3 \
+        python3-pip \
+        python3-venv \
+        openssh-server \
+        texlive-latex-recommended \
+        texlive-lang-cyrillic \
+        texlive-latex-extra \
+        texlive-fonts-recommended \
+        texlive-fonts-extra \
+        texlive-pictures \
+        texlive-lang-polish \
+        texlive-science \
+        poppler-utils \
+        tmux \
+        wget \
+        vim \
+        links2 \
+        latexmk \
+        latexdiff \
+        ripgrep \
+        iproute2 \
+        unzip \
+    && locale-gen en_US.UTF-8 \
+    && npm install -g @anthropic-ai/claude-code \
+    && npm install -g @openai/codex \
+    && npm install -g playwright@1.65.1 \
+    && playwright install --with-deps chromium \
+    && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH" \
+    && apt clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /home/ubuntu/.codex \
+    && chown -R ubuntu:ubuntu /home/ubuntu/.codex
+
+ARG MINERU_REQUIREMENT="mineru>=4.0,<5"
+
+RUN python3 -m venv /opt/mineru \
+    && /opt/mineru/bin/python -m pip install --no-cache-dir "${MINERU_REQUIREMENT}" \
+    && /opt/mineru/bin/mineru version --json
+
+RUN ln -s /opt/mineru/bin/mineru /usr/local/bin/mineru
+
+
+RUN /usr/bin/python3 -m venv /opt/research \
+    && /opt/research/bin/python -m pip install --no-cache-dir --upgrade pip \
+    && /opt/research/bin/python -m pip install --no-cache-dir \
+        numpy scipy sympy matplotlib pandas pymupdf \
+        OSMPythonTools osmnx pyrosm osmium quackosm \
+        geojson geopandas shapely pyogrio pyproj \
+    && /opt/research/bin/python -c "import numpy, scipy, sympy, matplotlib, pandas, pymupdf, OSMPythonTools, osmnx, pyrosm, osmium, quackosm, geojson, geopandas, shapely, pyogrio, pyproj"
+
+
+ENV LANG=en_US.UTF-8
+ENV LC_ALL=en_US.UTF-8
+
+ENV JULIAUP_DEPOT_PATH=/home/ubuntu/.juliaup
+ENV PATH="/home/ubuntu/.juliaup/bin:${PATH}"
+
+RUN printf '%s\n' \
+    "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" \
+    "JULIAUP_DEPOT_PATH=$JULIAUP_DEPOT_PATH" \
+    "LANG=$LANG" \
+    "LC_ALL=$LC_ALL" \
+    >> /etc/environment
+
+USER ubuntu
+RUN curl -fsSL https://install.julialang.org | sh -s -- \
+        --yes \
+        --add-to-path=no \
+        --default-channel="release" \
+    && julia --version
+
+RUN sed -i '1i case ":$PATH:" in *":$HOME/.juliaup/bin:"*) ;; *) export PATH="$HOME/.juliaup/bin:$PATH" ;; esac' /home/ubuntu/.bashrc
+
+USER root
+
+WORKDIR /work
+
+RUN a2enmod include mime rewrite expires alias
+
+COPY apache-ssi.conf /etc/apache2/conf-available/ssi.conf
+
+RUN a2enconf ssi
+
+RUN install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+
+RUN mkdir -p /run/sshd /etc/ssh/sshd_config.d \
+    && echo "PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH" \
+        > /etc/ssh/sshd_config.d/90-container-env.conf \
+    && /usr/sbin/sshd -t
+
+EXPOSE 22 80
+
+RUN apt update && DEBIAN_FRONTEND=noninteractive apt install -y \
+    blender \
+    inkscape \
+    imagemagick \
+    libgl1 \
+    libegl1 \
+    libgl1-mesa-dri \
+    mesa-utils \
+    xvfb \
+    fonts-dejavu \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN /usr/bin/python3 -m venv /opt/architecture3d \
+    && /opt/architecture3d/bin/pip install --no-cache-dir \
+        numpy scipy shapely trimesh ezdxf svgpathtools \
+        pymupdf pillow opencv-python-headless \
+        scikit-image matplotlib networkx \
+        mapbox-earcut pygltflib
+
+RUN blender --background --python-expr \
+    "import bpy; print(bpy.app.version_string)"
+
+

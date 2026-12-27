@@ -1,0 +1,10 @@
+#!/bin/sh
+
+host_work="$HOME/ubuntu/work"
+workdir=/work
+
+case "$PWD" in
+    "$host_work"/*) workdir="/work/${PWD#"$host_work"/}" ;;
+esac
+
+exec code --remote ssh-remote+ubuntu-container "$workdir"

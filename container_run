@@ -1,0 +1,65 @@
+#!/bin/bash
+
+set -e
+
+container system start
+container stop ubuntu || true
+container rm ubuntu || true
+
+ENV_FILE=$(mktemp)
+trap 'rm -f "$ENV_FILE"' EXIT
+
+cat > "$ENV_FILE" <<EOF
+ANTHROPIC_API_KEY=$(cat "$HOME/ubuntu/key_claude")
+SEMANTICSCHOLAR_X_API_KEY=$(cat "$HOME/ubuntu/key_semanticscholar")
+CODEX_HOME=/home/ubuntu/.codex
+JULIA_DEPOT_PATH=/home/ubuntu/.julia
+EOF
+
+container run \
+  --name ubuntu \
+  --user ubuntu \
+  --detach \
+  --cpus 8 \
+  --memory 16G \
+  --env-file "$ENV_FILE" \
+  --publish 127.0.0.1:8080:80 \
+  --publish 127.0.0.1:1455:1455 \
+  --publish 127.0.0.1:2222:22 \
+  --volume "$HOME/ubuntu/work:/work" \
+  --volume "$HOME/ubuntu/www:/var/www/html" \
+  --volume "$HOME/ubuntu/codex-state:/home/ubuntu/.codex" \
+  --volume "$HOME/ubuntu/julia-depot:/home/ubuntu/.julia" \
+  --volume "$HOME/ubuntu/vscode-server:/home/ubuntu/.vscode-server" \
+  ubuntu sleep infinity
+
+if [ -f "${SSH_PUBLIC_KEY:-}" ]; then
+    container exec -i --user ubuntu ubuntu /bin/bash -c '
+        umask 077
+        cat > /home/ubuntu/.ssh/authorized_keys
+    ' < "$SSH_PUBLIC_KEY"
+else
+    echo "WARNING: SSH public key not found: ${SSH_PUBLIC_KEY:-unset}. Skipping SSH key installation." >&2
+fi
+
+
+container exec -i --user ubuntu ubuntu /bin/bash -c '
+    umask 077
+    cat > /home/ubuntu/.ssh/environment
+' < "$ENV_FILE"
+
+rm -f "$ENV_FILE"
+
+
+container exec --user root ubuntu /bin/bash -lc '
+    apache2ctl configtest && apache2ctl start
+'
+
+container exec --user root ubuntu /bin/bash -lc '
+    mkdir -p /run/sshd &&
+    ssh-keygen -A &&
+    /usr/sbin/sshd -t &&
+    /usr/sbin/sshd
+'
+
+container_bash

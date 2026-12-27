@@ -1,0 +1,10 @@
+#!/bin/sh
+
+host_work="$HOME/ubuntu/work"
+workdir=/work
+
+case "$PWD" in
+    "$host_work"/*) workdir="/work/${PWD#"$host_work"/}" ;;
+esac
+
+exec container exec -it -u ubuntu -w "$workdir" ubuntu /bin/bash -l
