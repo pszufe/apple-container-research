@@ -1,6 +1,7 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
+umask 077
 
 container system start
 container stop ubuntu || true
@@ -9,16 +10,6 @@ container rm ubuntu || true
 # Protect Git repositories and agent instructions
 READ_ONLY_PATHS=()
 
-for path in \
-    "$HOME/ubuntu/work"/*/.git \
-    "$HOME/ubuntu/work"/*/AGENTS.md
-do
-    if [ -e "$path" ]; then
-        READ_ONLY_PATHS+=(
-            --read-only-path "/work/${path#"$HOME/ubuntu/work/"}"
-        )
-    fi
-done
 
 # Protect website configuration
 for path in .git AGENTS.md www.AGENTS.md; do
@@ -38,28 +29,41 @@ for path in config.toml rules AGENTS.md; do
     fi
 done
 
-# I work in subfolders of work so add blockades there too
+
+# Protect Git repositories and agent instructions recursively
+PATH_LIST=$(mktemp)
+trap 'rm -f "$PATH_LIST"' EXIT
+
+find "$HOME/ubuntu/work" \
+    \( -name .git -o -name AGENTS.md \) \
+    -prune -print0 > "$PATH_LIST"
+
 while IFS= read -r -d '' path; do
     READ_ONLY_PATHS+=(
         --read-only-path "/work/${path#"$HOME/ubuntu/work/"}"
     )
-done < <(
-    find "$HOME/ubuntu/work" \
-        \( -name .git -o -name AGENTS.md \) \
-        -prune -print0
-)
+done < "$PATH_LIST"
+
+rm -f "$PATH_LIST"
 
 
 ENV_FILE=$(mktemp)
 trap 'rm -f "$ENV_FILE"' EXIT
 
-cat > "$ENV_FILE" <<EOF
 ANTHROPIC_API_KEY=$(cat "$HOME/ubuntu/key_claude")
 SEMANTICSCHOLAR_X_API_KEY=$(cat "$HOME/ubuntu/key_semanticscholar")
+
+: "${ANTHROPIC_API_KEY:?Missing Anthropic API key}"
+: "${SEMANTICSCHOLAR_X_API_KEY:?Missing Semantic Scholar API key}"
+
+cat > "$ENV_FILE" <<EOF
+ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
+SEMANTICSCHOLAR_X_API_KEY=$SEMANTICSCHOLAR_X_API_KEY
 CODEX_HOME=/home/ubuntu/.codex
 JULIA_DEPOT_PATH=/home/ubuntu/.julia
 EOF
 
+unset ANTHROPIC_API_KEY SEMANTICSCHOLAR_X_API_KEY
 container run \
   --name ubuntu \
   --user ubuntu \
@@ -75,7 +79,7 @@ container run \
   --volume "$HOME/ubuntu/codex-state:/home/ubuntu/.codex" \
   --volume "$HOME/ubuntu/julia-depot:/home/ubuntu/.julia" \
   --volume "$HOME/ubuntu/vscode-server:/home/ubuntu/.vscode-server" \
-  "${READ_ONLY_PATHS[@]}" \
+  ${READ_ONLY_PATHS[@]+"${READ_ONLY_PATHS[@]}"} \
   ubuntu sleep infinity
 
 if [ -f "${SSH_PUBLIC_KEY:-}" ]; then
@@ -100,10 +104,21 @@ container exec --user root ubuntu /bin/bash -lc '
     apache2ctl configtest && apache2ctl start
 '
 
-container exec --user root ubuntu /bin/bash -lc '
-    mkdir -p /run/sshd &&
-    ssh-keygen -A &&
-    /usr/sbin/sshd -t &&
+container exec --user root ubuntu /bin/bash -ec '
+    mkdir -p /run/sshd
+    ssh-keygen -A
+
+    cat > /etc/ssh/sshd_config.d/00-container.conf <<EOF
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+AllowUsers ubuntu
+PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH
+EOF
+
+    /usr/sbin/sshd -t
     /usr/sbin/sshd
 '
 
