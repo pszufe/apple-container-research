@@ -115,8 +115,19 @@ RUN a2enconf ssi
 RUN install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
 
 RUN mkdir -p /run/sshd /etc/ssh/sshd_config.d \
-    && echo "PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH" \
-        > /etc/ssh/sshd_config.d/90-container-env.conf \
+    && printf '%s\n' \
+        'PermitRootLogin no' \
+        'PasswordAuthentication no' \
+        'KbdInteractiveAuthentication no' \
+        'PubkeyAuthentication yes' \
+        'AuthenticationMethods publickey' \
+        'PermitEmptyPasswords no' \
+        'AllowUsers ubuntu' \
+        'AllowAgentForwarding no' \
+        'X11Forwarding no' \
+        'AllowTcpForwarding yes' \
+        'PermitUserEnvironment ANTHROPIC_API_KEY,SEMANTICSCHOLAR_X_API_KEY,CODEX_HOME,JULIA_DEPOT_PATH' \
+        > /etc/ssh/sshd_config.d/00-container.conf
 
 EXPOSE 22 80
 

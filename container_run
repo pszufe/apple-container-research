@@ -6,6 +6,50 @@ container system start
 container stop ubuntu || true
 container rm ubuntu || true
 
+# Protect Git repositories and agent instructions
+READ_ONLY_PATHS=()
+
+for path in \
+    "$HOME/ubuntu/work"/*/.git \
+    "$HOME/ubuntu/work"/*/AGENTS.md
+do
+    if [ -e "$path" ]; then
+        READ_ONLY_PATHS+=(
+            --read-only-path "/work/${path#"$HOME/ubuntu/work/"}"
+        )
+    fi
+done
+
+# Protect website configuration
+for path in .git AGENTS.md www.AGENTS.md; do
+    if [ -e "$HOME/ubuntu/www/$path" ]; then
+        READ_ONLY_PATHS+=(
+            --read-only-path "/var/www/html/$path"
+        )
+    fi
+done
+
+# Protect Codex configuration
+for path in config.toml rules AGENTS.md; do
+    if [ -e "$HOME/ubuntu/codex-state/$path" ]; then
+        READ_ONLY_PATHS+=(
+            --read-only-path "/home/ubuntu/.codex/$path"
+        )
+    fi
+done
+
+# I work in subfolders of work so add blockades there too
+while IFS= read -r -d '' path; do
+    READ_ONLY_PATHS+=(
+        --read-only-path "/work/${path#"$HOME/ubuntu/work/"}"
+    )
+done < <(
+    find "$HOME/ubuntu/work" \
+        \( -name .git -o -name AGENTS.md \) \
+        -prune -print0
+)
+
+
 ENV_FILE=$(mktemp)
 trap 'rm -f "$ENV_FILE"' EXIT
 
@@ -31,6 +75,7 @@ container run \
   --volume "$HOME/ubuntu/codex-state:/home/ubuntu/.codex" \
   --volume "$HOME/ubuntu/julia-depot:/home/ubuntu/.julia" \
   --volume "$HOME/ubuntu/vscode-server:/home/ubuntu/.vscode-server" \
+  "${READ_ONLY_PATHS[@]}" \
   ubuntu sleep infinity
 
 if [ -f "${SSH_PUBLIC_KEY:-}" ]; then
