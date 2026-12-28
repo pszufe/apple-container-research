@@ -81,6 +81,7 @@ Host ubuntu-container
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
+    StrictHostKeyChecking no
 ```
 
 Test the connection with `ssh ubuntu-container`. For the editor workflow, install [VS Code Remote SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) and make sure the `code` command is on your Mac’s PATH.
