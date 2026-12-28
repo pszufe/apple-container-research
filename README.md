@@ -65,7 +65,12 @@ latexmk -v
 
 **To reconnect**, use `container_bash` from your Mac. Typing `exit` leaves the container running. Running `container_run` again recreates it.
 
-## SSH and VS Code
+## SSH and VSCode
+
+Apple's native `container` runtime can be integrated with VS Code using a standard SSH connection and the
+[Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
+extension. No Docker installation or additional container-specific VS Code extensions are required.
+
 
 Add this entry to `~/.ssh/config` on your Mac. The identity file is the private key matching the public key selected above. Keep the private key on the Mac.
 
@@ -87,62 +92,6 @@ container_code
 ```
 
 This opens `/work/my-paper` in the remote editor. Both `container_code` and `container_bash` map subdirectories of `~/ubuntu/work` to the corresponding Ubuntu paths. From elsewhere, they open `/work`.
-
-## Research tools
-
-| Workflow | Included tools | Entry point |
-| --- | --- | --- |
-| Simulation and numerical computing | Julia release channel, Juliaup | `julia` |
-| Geospatial analysis | OSMnx, Pyrosm, GeoPandas, Shapely, Osmium | `/opt/research/bin/python` |
-| Scientific writing | TeX Live, Polish and Cyrillic language support, latexdiff | `latexmk -pdf paper.tex` |
-| PDF extraction | MinerU, Poppler, PyMuPDF | `mineru version --json` |
-| 3D modelling and geometry | Blender, Trimesh, ezdxf, OpenCV, pygltflib | `blender` · `/opt/architecture3d/bin/python` |
-| Browser automation | Playwright and Chromium | `playwright --version` |
-| Coding assistants | Codex CLI, Claude Code | `codex` · `claude` |
-
-
-## VS Code integration and persistent Codex authentication
-
-### How VS Code connects to the container
-
-Apple's native `container` runtime can be integrated with VS Code
-using a standard SSH connection and the
-[Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
-extension. No Docker installation or additional container-specific
-VS Code extensions are required.
-
-The [container_run](./container_run) script exposes the container's
-SSH service through the following `container run` option:
-
-```bash
---publish 127.0.0.1:2222:22
-```
-
-This maps port `2222` on the Mac's loopback interface to port `22`
-inside Ubuntu.
-
-With passwordless SSH authentication configured as described in
-[SSH and VS Code](#ssh-and-vs-code), the container can be accessed
-directly from VS Code using the following command on macOS:
-
-```bash
-code --remote ssh-remote+ubuntu-container "$workdir"
-```
-
-Here, `$workdir` is the absolute path to the working directory
-inside Ubuntu. For example:
-
-```bash
-code --remote ssh-remote+ubuntu-container /work/my-paper
-```
-
-The [container_code](./container_code) helper script automates
-the translation of the current macOS working directory into the
-corresponding container path and invokes the above command.
-
-This setup allows VS Code to run natively on macOS while terminals,
-compilers, language servers, debuggers and AI coding agents run
-inside Ubuntu.
 
 ### Authenticating Codex with a ChatGPT account
 
@@ -233,6 +182,23 @@ login is required.
 
 For further details, see the
 [official Codex authentication documentation](https://developers.openai.com/codex/auth/).
+
+
+
+## Research tools
+
+| Workflow | Included tools | Entry point |
+| --- | --- | --- |
+| Simulation and numerical computing | Julia release channel, Juliaup | `julia` |
+| Geospatial analysis | OSMnx, Pyrosm, GeoPandas, Shapely, Osmium | `/opt/research/bin/python` |
+| Scientific writing | TeX Live, Polish and Cyrillic language support, latexdiff | `latexmk -pdf paper.tex` |
+| PDF extraction | MinerU, Poppler, PyMuPDF | `mineru version --json` |
+| 3D modelling and geometry | Blender, Trimesh, ezdxf, OpenCV, pygltflib | `blender` · `/opt/architecture3d/bin/python` |
+| Browser automation | Playwright and Chromium | `playwright --version` |
+| Coding assistants | Codex CLI, Claude Code | `codex` · `claude` |
+
+
+
 
 
 ## Persistent storage
