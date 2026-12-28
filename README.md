@@ -101,6 +101,140 @@ This opens `/work/my-paper` in the remote editor. Both `container_code` and `con
 | Coding assistants | Codex CLI, Claude Code | `codex` · `claude` |
 
 
+## VS Code integration and persistent Codex authentication
+
+### How VS Code connects to the container
+
+Apple's native `container` runtime can be integrated with VS Code
+using a standard SSH connection and the
+[Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
+extension. No Docker installation or additional container-specific
+VS Code extensions are required.
+
+The [container_run](./container_run) script exposes the container's
+SSH service through the following `container run` option:
+
+```bash
+--publish 127.0.0.1:2222:22
+```
+
+This maps port `2222` on the Mac's loopback interface to port `22`
+inside Ubuntu.
+
+With passwordless SSH authentication configured as described in
+[SSH and VS Code](#ssh-and-vs-code), the container can be accessed
+directly from VS Code using the following command on macOS:
+
+```bash
+code --remote ssh-remote+ubuntu-container "$workdir"
+```
+
+Here, `$workdir` is the absolute path to the working directory
+inside Ubuntu. For example:
+
+```bash
+code --remote ssh-remote+ubuntu-container /work/my-paper
+```
+
+The [container_code](./container_code) helper script automates
+the translation of the current macOS working directory into the
+corresponding container path and invokes the above command.
+
+This setup allows VS Code to run natively on macOS while terminals,
+compilers, language servers, debuggers and AI coding agents run
+inside Ubuntu.
+
+### Authenticating Codex with a ChatGPT account
+
+The Codex CLI installed inside the container can be used with an
+eligible ChatGPT account without configuring an OpenAI API key.
+
+#### 1. Configure file-based credential storage
+
+Before logging in, add the following line at the beginning of
+`~/.codex/config.toml` inside Ubuntu, before any TOML section
+headers:
+
+```toml
+cli_auth_credentials_store = "file"
+```
+
+If the setting already exists, update its value.
+
+This instructs Codex to store authentication credentials in
+`~/.codex/auth.json`. This is particularly useful in headless
+Linux environments where a system keyring may be unavailable.
+
+The same configuration file can be edited directly on macOS at
+`~/ubuntu/codex-state/config.toml`.
+
+#### 2. Log in using device authentication
+
+Run the following command inside the container, either through
+`container_bash` or in the integrated terminal of a remote
+VS Code window:
+
+```bash
+codex login --device-auth
+```
+
+Open the URL displayed in the terminal using a browser on macOS,
+enter the device code and authenticate with your ChatGPT account.
+
+Device code authentication may need to be enabled in your ChatGPT
+account or workspace security settings.
+
+Verify that authentication succeeded:
+
+```bash
+codex login status
+```
+
+You can now start Codex from any project directory inside Ubuntu:
+
+```bash
+codex
+```
+
+#### 3. Preserve authentication across container rebuilds
+
+To avoid having to authenticate every time the container is
+recreated, [container_run](./container_run) already includes
+the following volume mount:
+
+```bash
+--volume "$HOME/ubuntu/codex-state:/home/ubuntu/.codex"
+```
+
+Consequently, both the Codex configuration and authentication
+credentials are stored persistently on the Mac.
+
+| File on macOS | File inside Ubuntu | Purpose |
+|---|---|---|
+| `~/ubuntu/codex-state/config.toml` | `~/.codex/config.toml` | Codex configuration |
+| `~/ubuntu/codex-state/auth.json` | `~/.codex/auth.json` | Authentication credentials |
+
+The combination of file-based credential storage and a persistent
+volume mount preserves the Codex authentication state across:
+
+- Container restarts.
+- Container removal and recreation using `container_run`.
+- Image rebuilds using `container_build`.
+
+As long as the stored credentials remain valid, no additional
+login is required.
+
+> [!WARNING]
+> The `auth.json` file contains sensitive authentication tokens.
+> Treat it like a password. Never commit it to a Git repository,
+> include it in a container image or share it with other users.
+> Processes running as the `ubuntu` user inside the container
+> may also have access to these credentials.
+
+For further details, see the
+[official Codex authentication documentation](https://developers.openai.com/codex/auth/).
+
+
 ## Persistent storage
 
 These directories are shared read-write. Changes made inside Ubuntu are visible on the Mac, including deletions.
@@ -115,7 +249,7 @@ These directories are shared read-write. Changes made inside Ubuntu are visible 
 
 To change CPU, memory, mounts or ports, edit [container_run](./container_run) before recreating the container.
 
-### Local services
+## Local services
 
 | Mac endpoint | Container port | Purpose |
 | --- | --- | --- |
@@ -124,6 +258,7 @@ To change CPU, memory, mounts or ports, edit [container_run](./container_run) be
 | `127.0.0.1:1455` | 1455 | Authentication callbacks |
 
 Apache processes server-side includes in `.html` files. Directory listings, direct SSI command execution and `.htaccess` overrides are disabled. Keep private files outside the document root because a known URL may still serve a file.
+
 
 ## Script reference
 
