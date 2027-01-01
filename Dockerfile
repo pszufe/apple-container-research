@@ -5,24 +5,41 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
 
 RUN apt update \
     && DEBIAN_FRONTEND=noninteractive apt install -y \
+        apache2 \
         bubblewrap \
         build-essential \
         ca-certificates \
-        apache2 \
         curl \
+        dnsutils \
+        elan \
         git \
+        htop \
+        iproute2 \
+        iputils-ping \
         jq \
+        latexmk \
         less \
+        latexdiff \
+        links2 \
         locales \
+        lsof \
         mc \
         nano \
+        netcat-openbsd \
         nodejs \
         npm \
+        openssh-server \
         osmium-tool \
+        poppler-utils \
+        procps \
+        psmisc \
         python3 \
         python3-pip \
         python3-venv \
-        openssh-server \
+        ripgrep \
+        strace \
+        sysstat \
+        tcpdump \
         texlive-latex-recommended \
         texlive-lang-cyrillic \
         texlive-latex-extra \
@@ -31,16 +48,11 @@ RUN apt update \
         texlive-pictures \
         texlive-lang-polish \
         texlive-science \
-        poppler-utils \
         tmux \
+        unzip \
         wget \
         vim \
-        links2 \
-        latexmk \
-        latexdiff \
-        ripgrep \
-        iproute2 \
-        unzip \
+        zstd \
         blender \
         inkscape \
         imagemagick \
